@@ -3,16 +3,17 @@ import libwdr
 import re
 import requests
 
-xml = 'http://www.wdrmaus.de/_export/videositemap.php5'
-
 class wdrmaus(libwdr.libwdr):
+	xml = 'https://www.wdrmaus.de/_export/videositemap.php5'
+	response = ''
+
 	def __init__(self):
 		libwdr.libwdr.__init__(self)
 		self.modes['mausListVideos'] = self.mausListVideos
+		self.response = requests.get(self.xml).text
 
 	def libWdrListMain(self):
-		response = requests.get(xml).text
-		categories = re.compile('<video:category>(.+?)</video:category>', re.DOTALL).findall(response)
+		categories = re.compile('<video:category>(.+?)</video:category>', re.DOTALL).findall(self.response)
 		result = {'items':[],'name':'root'}
 		names = []
 		for cat in categories:
@@ -20,11 +21,10 @@ class wdrmaus(libwdr.libwdr):
 				result['items'].append({'metadata':{'name':cat}, 'params':{'mode':'mausListVideos', 'cat':cat}, 'type':'dir'})
 				names.append(cat)
 		return result
-	
+
 	def mausListVideos(self):
 		result = {'items':[]}
-		response = requests.get(xml).text
-		videos = re.compile('<url>(.+?)</url>', re.DOTALL).findall(response)
+		videos = re.compile('<url>(.+?)</url>', re.DOTALL).findall(self.response)
 		for video in videos:
 			if self.params['cat'] == re.compile('<video:category>(.+?)</video:category>', re.DOTALL).findall(video)[0]:
 				d = {'metadata':{'art':{}}, 'params':{'mode':'libWdrPlayJs'}, 'type':'video'}
